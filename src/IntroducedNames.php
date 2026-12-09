@@ -28,6 +28,10 @@
  *   combination is announced on. A new combination publishes no new
  *   epithet, but it does say the word is one.
  *
+ *   The same, set in capitals: 'TRACHYCYSTIS METALLAKTER, sp. nov.' Case no
+ *   longer tells an epithet from an author there, so the genus must be known
+ *   and the word held to more (see readSpeciesGroup()).
+ *
  * What keeps the rest out, each rule here because of something it stopped
  * across the test documents - mostly author surnames and the words of an
  * address, which stand right before an act just as a name does:
@@ -139,6 +143,27 @@ class IntroducedNames
             }
         }
 
+        // The same, set in capitals, as the headings of many older
+        // monographs are: '256, TRACHYCYSTIS METALLAKTER, sp. nov.'
+        $pattern = '/(?<![A-Za-z\-])([A-Z]{4,})' . $doubt . $space
+            . '([A-Z][A-Z\-]*[A-Z])(?:' . $space . '([A-Z][A-Z\-]*[A-Z]))?(?![A-Za-z\-\.])/';
+        if (preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE)) {
+            foreach ($matches as $match) {
+                $words = array();
+                foreach (array(2, 3) as $group) {
+                    if (!isset($match[$group]) || $match[$group][1] < 0) {
+                        break;
+                    }
+                    $words[] = $match[$group][0];
+                    $end = $match[$group][1] + strlen($match[$group][0]);
+                    if (self::readSpeciesGroup($text, $dictionaries, $match[1][0], $match[1][1],
+                            $words, $end, $genera, $epithets, true)) {
+                        break;
+                    }
+                }
+            }
+        }
+
         $found = array();
         if ($genera) {
             $found['genera_new'] = array_keys($genera);
@@ -152,12 +177,25 @@ class IntroducedNames
     /**
      * Is the act after $end announcing a species-group name on these words?
      * If it is, record whatever in them the dictionaries do not hold.
+     *
+     * $capitals: the whole name is in capitals, and case no longer tells an
+     * epithet from the author after it - 'TRACHYCYSTIS CONNOLLY, sp. nov.'
+     * So the genus must be one already known, and an unknown word is held
+     * to more: no '-y' ending, which Latin epithets almost never have and
+     * surnames often do (Connolly, Pilsbry, Ancey), and not a word the
+     * document writes elsewhere as a proper noun, 'Connolly'.
      */
     private static function readSpeciesGroup($text, Dictionaries $dictionaries, $genusWord,
-        $genusOffset, array $words, $end, array &$genera, array &$epithets)
+        $genusOffset, array $words, $end, array &$genera, array &$epithets, $capitals = false)
     {
         if (!self::newNear($text, $end)) {
             return false;
+        }
+        if ($capitals) {
+            $genus = Utility::lower($genusWord);
+            if (!isset($genera[$genus]) && !self::isGenus($dictionaries, $genus)) {
+                return false;
+            }
         }
         // An initial is not an abbreviated genus: 'E. L. bridges & S. L.
         // Orzell, sp. nov.' is an author, lowercased by the OCR.
@@ -178,6 +216,10 @@ class IntroducedNames
             if (!$dictionaries->has('species', $lower) && !$dictionaries->has('species_new', $lower)) {
                 if (strlen($lower) < 4 || !preg_match(self::LATIN, $lower)) {
                     return false;                               // 'from', 'with'
+                }
+                if ($capitals && (substr($lower, -1) === 'y'
+                        || preg_match('/\b' . preg_quote(ucfirst($lower), '/') . '\b/', $text))) {
+                    return false;                               // 'CONNOLLY'
                 }
                 // A new subspecies is put under a species already named, so
                 // in a trinomen only the last word is new. 'Nolo pleura

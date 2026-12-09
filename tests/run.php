@@ -1970,6 +1970,28 @@ describe('names a document introduces', function () {
         assertEquals(array('Gulella puzeyi frobnicensis'),
             $names('Gulella puzeyi frobnicensis subsp. nov.'));
     });
+    it('takes an epithet from a heading set in capitals', function () use ($names, $learned) {
+        // BHL page 1522049, Connolly: the epithet is the page's new name
+        assertEquals(array('Trachycystis metallakter'),
+            $names('256, TRACHYCYSTIS METALLAKTER, sp. nov., pl. 2, f. 6.'));
+        assertEquals(array('species_new' => array('frobnicensis')),
+            $learned('TRACHYCYSTIS FROBNICENSIS, sp. nov.'));
+        assertEquals(array('species_new' => array('frobnici')),
+            $learned('TRACHYCYSTIS FROBNICI, n. sp.'));
+        // and every later mention, in either case
+        assertEquals(array('Trachycystis frobnicensis'),
+            $names("256, TRACHYCYSTIS FROBNICENSIS, sp. nov.\nT. frobnicensis is small.\n"
+                . "257. TRACHYCYSTIS FROBNICENSIS (Connolly)."));
+    });
+    it('does not take an author in capitals for an epithet', function () use ($learned) {
+        assertEquals(array(), $learned('TRACHYCYSTIS CONNOLLY, sp. nov.'));
+        // a word the document writes as a proper noun elsewhere
+        assertEquals(array(), $learned("TRACHYCYSTIS ZORBIA, sp. nov.\nDescribed by Zorbia."));
+        // nor reads the capitals without a genus already known
+        assertEquals(array(), $learned('QUUXELLA FROBNICENSIS, sp. nov.'));
+        // nor without an act
+        assertEquals(array(), $learned('TRACHYCYSTIS FROBNICENSIS'));
+    });
     it('reads past the tags of an HTML document', function () use ($names) {
         assertEquals(array('Quuxella', 'Quuxella frobnicensis'),
             $names('<p><i>Quuxella</i> gen. nov.</p><p><i>Quuxella frobnicensis</i> sp. nov.</p>', true));

@@ -267,6 +267,12 @@ stopped those:
 - an unknown lowercase word must end like a Latin epithet, and in a trinomen
   only the last word may be new.
 
+A heading set entirely in capitals, as in many older monographs, is read too
+(`256, TRACHYCYSTIS METALLAKTER, sp. nov.`). There, case no longer tells an
+epithet from an author (`TRACHYCYSTIS CONNOLLY, sp. nov.`), so more is asked:
+the genus must be one already known, and the new epithet must not end in `-y`
+or appear elsewhere in the document as a proper noun (`Connolly`).
+
 What gets through is the name as printed, OCR damage included: `Hcemocystidium
 simondi, n. g. et sp.` is reported as written. One knock-on effect is that an
 abbreviated genus is expanded to the most recent genus with that initial, and
