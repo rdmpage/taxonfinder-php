@@ -189,6 +189,73 @@ deviations in the README when it is built.
 - Whether places (*Caledon*) are handled here or left to the geotagger in bhl-elastic
   (which has a gazetteer, and "Hab." is a strong clue).
 
+## First measurements (9 December 2026)
+
+Two quick checks against the test documents in `junk/` (2,337 text files). The scripts
+were throwaway and are not in the repo; nothing in the finder was changed.
+
+### The cheap first rule, as written, is too blunt
+
+"A standalone genus followed by a lowercase English word (`/usr/share/dict/words`) that
+is not in the species dictionary" fires on **3,917 of 25,148** standalone genera. Almost
+all are real genera followed by a function word: `and` (887), `from` (445), `in` (304),
+`of` (301), `by`, `was`, `with`, `as` ("Coffea and Psilanthus").
+
+Narrowed to:
+
+- the start of a sentence (after `.`, `;` or `:`);
+- not followed by a function word;
+- genus rank only, not a family or higher taxon;
+- not after `sect.`, `ser.`, `subg.` or `Basionym:`;
+- not a hyphen-broken epithet (`Mimulus gut- tatus`);
+
+it leaves **about 121**. Roughly two-thirds are anatomy, the false positives we want gone:
+`Sacculus short`, `Telson entire`, `Harpe strong`, `Digitus short and delicate`,
+`Clavus finely punctate`, `Juga greatly swollen`, `Peridium persistent`,
+`Dactylus serrated`. The rest are real taxa, most of them followed by a **verb**
+(`Diptera made up about 70%`, `Copepoda differ`, `Thysanura associated with`). So an
+adjective after the word points to the ordinary sense and a verb does not: the clue
+needs part of speech, not just "is an English word".
+
+### The lowercase seed is a strong signal for anatomy
+
+"The same word also occurs in lowercase in the same document" marks **105 word-document
+pairs out of 7,514** standalone genera (whole items only, families excluded). The list is
+mostly anatomy and morphology: Prosternum, Telson, Corium, Clavus, Sterna, Embolus,
+Cuneus, Hymenium, Sclerotia, Pileus, Peridium, Digitus, Tegula, Tylus, Harpago, Cymbium,
+Pterostigma, Cucullus, Harpe, Lamella, Mesosoma, Ligula, Palpus, Rostellum, Pollinia,
+Rachis, Palea, Furca, Epipleura, Columella, Paraphysis, Radula, Merus, Dactylus, Volsella,
+Juga, Propleura. The seed is often in the same sentence: "Sacculus short, narrow, clavus
+and harpe reduced".
+
+Its errors:
+
+- **Lowercase epithets.** `quercus`, `bubulcus`, `lumbricoides` occur in lowercase as
+  species epithets, which made Quercus, Bubulcus and Ascaris look like ordinary words. A
+  lowercase occurrence straight after a capitalised genus must not count as a seed.
+- **Genuine ordinary words**, correctly caught: `Asparagus`, German `Mit`, French
+  `Restes`.
+
+It also surfaced a **separate class**: epithets standing alone at a line start and read as
+genera (Capensis, Occidentalis, Brasiliensis, Macrophylla, Ventricosus, Pictus). These
+are not ordinary words; they belong with the Latin-diagnosis problem (`Discus carnosus`)
+rather than here.
+
+### What this suggests
+
+- **Start with anatomy.** It is the largest class, its seeds are plentiful, and it can be
+  measured on `junk/` without the BHL-wide count of step 1 below.
+- **Places are a poor fit.** Caledon, Negombo and Matara almost never occur in lowercase,
+  so they have no seed. Leave them to the bhl-elastic geotagger (`Hab.` and "Lake" are
+  its clues).
+- **Shared clues from the start.** Most of these words occur only a few times per
+  document, so per-word decision lists will be thin; "lowercase elsewhere, not after a
+  genus" and "followed by an adjective" will carry most of the weight.
+- **Suggested first build:** a `tools/` script that writes the keyword-in-context rows for
+  every standalone genus in `junk/`, and a runtime rule combining the lowercase seed with
+  "adjective after", which marks the annotation with the deciding rule rather than
+  dropping it, so the results can be checked by eye before it is switched on.
+
 ## Next steps
 
 1. Sample BHL pages; count capitalised against lowercase occurrences of CoL genera to
